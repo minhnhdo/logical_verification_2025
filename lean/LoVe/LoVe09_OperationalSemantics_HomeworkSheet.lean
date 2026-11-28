@@ -36,6 +36,11 @@ evaluates in the given environment: -/
 
 inductive BigStep : AExp × Envir → ℤ → Prop
   | num (i env) : BigStep (AExp.num i, env) i
+  | var (x env) : BigStep (AExp.var x, env) (env x)
+  | add (e₁ e₂ env i₁ i₂): BigStep (e₁, env) i₁ → BigStep (e₂, env) i₂ → BigStep (AExp.add e₁ e₂, env) (i₁ + i₂)
+  | sub (e₁ e₂ env i₁ i₂): BigStep (e₁, env) i₁ → BigStep (e₂, env) i₂ → BigStep (AExp.sub e₁ e₂, env) (i₁ - i₂)
+  | mul (e₁ e₂ env i₁ i₂): BigStep (e₁, env) i₁ → BigStep (e₂, env) i₂ → BigStep (AExp.mul e₁ e₂, env) (i₁ * i₂)
+  | div (e₁ e₂ env i₁ i₂): BigStep (e₁, env) i₁ → BigStep (e₂, env) i₂ → BigStep (AExp.div e₁ e₂, env) (i₁ / i₂)
 
 infix:60 " ⟹ " => BigStep
 
@@ -47,14 +52,49 @@ Hint: It may help to first prove
 
 theorem BigStep_add_two_two (env : Envir) :
     (AExp.add (AExp.num 2) (AExp.num 2), env) ⟹ 4 :=
-  sorry
+  helper env
+  where
+    helper (envir : Envir) : (AExp.add (AExp.num 2) (AExp.num 2), envir) ⟹ 2 + 2 :=
+      BigStep.add _ _ _ _ _ (BigStep.num _ _) (BigStep.num _ _)
 
 /- 1.3 (2 points). Prove that the big-step semantics is sound with respect to
 the `eval` function: -/
 
 theorem BigStep_sound (aenv : AExp × Envir) (i : ℤ) (hstep : aenv ⟹ i) :
     eval (Prod.snd aenv) (Prod.fst aenv) = i :=
-  sorry
+  by
+    let ⟨e, env⟩ := aenv
+    cases hstep with
+    | num => simp [eval]
+    | var => simp [eval]
+    | add _ _ _ _ _ he₁ he₂ =>
+      simp [eval]
+      have hevale₁ := BigStep_sound (hstep := he₁)
+      have hevale₂ := BigStep_sound (hstep := he₂)
+      simp at hevale₁
+      simp at hevale₂
+      rw [hevale₁, hevale₂]
+    | sub _ _ _ _ _ he₁ he₂ =>
+      simp [eval]
+      have hevale₁ := BigStep_sound (hstep := he₁)
+      have hevale₂ := BigStep_sound (hstep := he₂)
+      simp at hevale₁
+      simp at hevale₂
+      rw [hevale₁, hevale₂]
+    | mul _ _ _ _ _ he₁ he₂ =>
+      simp [eval]
+      have hevale₁ := BigStep_sound (hstep := he₁)
+      have hevale₂ := BigStep_sound (hstep := he₂)
+      simp at hevale₁
+      simp at hevale₂
+      rw [hevale₁, hevale₂]
+    | div _ _ _ _ _ he₁ he₂ =>
+      simp [eval]
+      have hevale₁ := BigStep_sound (hstep := he₁)
+      have hevale₂ := BigStep_sound (hstep := he₂)
+      simp at hevale₁
+      simp at hevale₂
+      rw [hevale₁, hevale₂]
 
 
 /- ## Question 2 (5 points + 1 bonus point): Semantics of Regular Expressions
@@ -123,29 +163,74 @@ inductive Matches {α : Type} : Regex α → List α → Prop
 2.1 (1 point). Explain why there is no rule for `nothing`. -/
 
 -- enter your answer here
+-- Because there's no value of List α corresponding to nothing
 
 /- 2.2 (4 points). Prove the following inversion rules. -/
 
 @[simp] theorem Matches_atom {α : Type} {s : List α} {a : α} :
     Matches (Regex.atom a) s ↔ s = [a] :=
-  sorry
+  by
+    apply Iff.intro
+    { intro h
+      cases h
+      rfl }
+    { intro h
+      rw [h]
+      apply Matches.atom }
 
 @[simp] theorem Matches_nothing {α : Type} {s : List α} :
     ¬ Matches Regex.nothing s :=
-  sorry
+  by
+    intro hmatches
+    cases hmatches
 
 @[simp] theorem Matches_empty {α : Type} {s : List α} :
     Matches Regex.empty s ↔ s = [] :=
-  sorry
+  by
+    apply Iff.intro
+    { intro h
+      cases h
+      rfl }
+    { intro h
+      rw [h]
+      apply Matches.empty }
 
 @[simp] theorem Matches_concat {α : Type} {s : List α} {r₁ r₂ : Regex α} :
     Matches (Regex.concat r₁ r₂) s
     ↔ (∃s₁ s₂, Matches r₁ s₁ ∧ Matches r₂ s₂ ∧ s = s₁ ++ s₂) :=
-  sorry
+  by
+    apply Iff.intro
+    { intro h
+      cases h
+      apply Exists.intro s₁
+      apply Exists.intro s₂
+      repeat' apply And.intro
+      { assumption }
+      { assumption }
+      { rfl }}
+    { intro h
+      have ⟨_, _, _, _, happend⟩ := h
+      rw [happend]
+      apply Matches.concat
+      { assumption }
+      { assumption }}
 
 @[simp] theorem Matches_alt {α : Type} {s : List α} {r₁ r₂ : Regex α} :
     Matches (Regex.alt r₁ r₂) s ↔ (Matches r₁ s ∨ Matches r₂ s) :=
-  sorry
+  by
+    apply Iff.intro
+    { intro h
+      cases h
+      { apply Or.inl
+        assumption }
+      { apply Or.inr
+        assumption }}
+    { intro h
+      cases h
+      { apply Matches.alt_left
+        assumption }
+      { apply Matches.alt_right
+        assumption }}
 
 /- 2.3 (1 bonus point). Prove the following inversion rule. -/
 
@@ -153,6 +238,31 @@ theorem Matches_star {α : Type} {s : List α} {r : Regex α} :
     Matches (Regex.star r) s ↔
     s = []
     ∨ (∃s₁ s₂, Matches r s₁ ∧ Matches (Regex.star r) s₂ ∧ s = s₁ ++ s₂) :=
-  sorry
+  by
+    apply Iff.intro
+    { intro h
+      cases h with
+      | star_base =>
+        apply Or.inl
+        rfl
+      | star_step _ s₁ s₂ =>
+        apply Or.inr
+        apply Exists.intro s₁
+        apply Exists.intro s₂
+        repeat' apply And.intro
+        { assumption }
+        { assumption }
+        { rfl }}
+    { intro h
+      cases h with
+      | inl heq =>
+        rw [heq]
+        apply Matches.star_base
+      | inr hexists =>
+        have ⟨_, _, _, _, heq⟩ := hexists
+        rw [heq]
+        apply Matches.star_step
+        { assumption }
+        { assumption }}
 
 end LoVe
