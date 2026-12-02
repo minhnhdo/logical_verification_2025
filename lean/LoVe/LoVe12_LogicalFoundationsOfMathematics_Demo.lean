@@ -472,7 +472,9 @@ theorem Int.add_zero (i : Int) :
     induction i using Quotient.inductionOn with
     | h pn =>
       cases pn with
-      | mk p n => simp [Int.zero, Int.add]
+      | mk p n =>
+        simp [Int.zero, Int.add]
+        aesop
 
 /- This definitional syntax would be nice: -/
 
