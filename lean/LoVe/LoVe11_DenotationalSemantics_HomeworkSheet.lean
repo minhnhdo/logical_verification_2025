@@ -46,7 +46,7 @@ The `Nondet` inductive type forms a monad. The `pure` operator is `Nondet.just`.
 
 def bind {α β : Type} : Nondet α → (α → Nondet β) → Nondet β
   | just a,   f => f a
-  | fail,     f => fail
+  | fail,     _ => fail
   | choice k, f => choice (fun b ↦ bind (k b) f)
 
 instance : Pure Nondet :=
@@ -66,31 +66,52 @@ Hints:
 
 theorem pure_bind {α β : Type} (a : α) (f : α → Nondet β) :
     pure a >>= f = f a :=
- sorry
+  by
+    simp [Bind.bind]
+    rfl
 
 theorem bind_pure {α : Type} :
     ∀na : Nondet α, na >>= pure = na :=
-  sorry
+  by
+    intro na
+    cases na with
+    | just => rfl
+    | fail => rfl
+    | choice k =>
+      simp [Pure.pure, Bind.bind, bind]
+      apply funext
+      intro
+      apply bind_pure
 
 theorem bind_assoc {α β γ : Type} :
     ∀(na : Nondet α) (f : α → Nondet β) (g : β → Nondet γ),
       ((na >>= f) >>= g) = (na >>= (fun a ↦ f a >>= g)) :=
-  sorry
+  by
+    intro na f g
+    simp [Bind.bind]
+    cases na with
+    | just => rfl
+    | fail => rfl
+    | choice k =>
+      simp [bind]
+      apply funext
+      intro
+      apply bind_assoc
 
 /- The function `portmanteau` computes a portmanteau of two lists: A
 portmanteau of `xs` and `ys` has `xs` as a prefix and `ys` as a suffix, and they
 overlap. We use `startsWith xs ys` to test that `ys` has `xs` as a prefix. -/
 
 def startsWith : List ℕ → List ℕ → Bool
-  | x :: xs, []      => false
-  | [],      ys      => true
+  | _ :: _,  []      => false
+  | [],      _       => true
   | x :: xs, y :: ys => x = y && startsWith xs ys
 
 #eval startsWith [1, 2] [1, 2, 3]
 #eval startsWith [1, 2, 3] [1, 2]
 
 def portmanteau : List ℕ → List ℕ → List (List ℕ)
-| [],      ys => []
+| [],      _  => []
 | x :: xs, ys =>
   List.map (List.cons x) (portmanteau xs ys) ++
   (if startsWith (x :: xs) ys then [ys] else [])
@@ -104,8 +125,14 @@ def portmanteau : List ℕ → List ℕ → List (List ℕ)
 /- 1.2 (1 bonus point). Translate the `portmanteau` program from the `List`
 monad to the `Nondet` monad. -/
 
-def nondetPortmanteau : List ℕ → List ℕ → Nondet (List ℕ) :=
-  sorry
+def nondetPortmanteau : List ℕ → List ℕ → Nondet (List ℕ)
+  | [],      _  => .fail
+  | x :: xs, ys =>
+    .choice fun b =>
+      if b then
+        (nondetPortmanteau xs ys).bind fun l => .just (x :: l)
+      else
+        (if startsWith (x :: xs) ys then .just ys else .fail)
 
 
 /- ## Question 2 (5 points + 1 bonus point): Nondeterminism, Denotationally
@@ -114,8 +141,10 @@ def nondetPortmanteau : List ℕ → List ℕ → Nondet (List ℕ) :=
 `List` of all results. `pure` returns one result, `fail` returns zero, and
 `choice` combines the results of either option. -/
 
-def listSem {α : Type} : Nondet α → List α :=
-  sorry
+def listSem {α : Type} : Nondet α → List α
+  | just x   => [x]
+  | fail     => []
+  | choice k => listSem (k false) ++ listSem (k true)
 
 /- Check that the following lines give the same output as for `portmanteau` (if
 you have answered question 1.2): -/
@@ -128,8 +157,10 @@ you have answered question 1.2): -/
 the first successful one. Give a semantics for `Nondet` that produces the first
 successful result, if any. Your solution should *not* use `listSem`. -/
 
-noncomputable def optionSem {α : Type} : Nondet α → Option α :=
-  sorry
+noncomputable def optionSem {α : Type} : Nondet α → Option α
+  | just x   => some x
+  | fail     => none
+  | choice k => (optionSem (k false)).orElse fun _ => optionSem (k true)
 
 /- 2.3 (1 bonus point). Prove the theorem `List_Option_compat` below, showing
 that the two semantics you defined are compatible.
@@ -140,7 +171,14 @@ that the two semantics you defined are compatible.
 
 theorem List_Option_compat {α : Type} :
     ∀na : Nondet α, optionSem na = List.head? (listSem na) :=
-  sorry
+  by
+    intro na
+    induction na with
+    | just => rfl
+    | fail => rfl
+    | choice k ih =>
+      simp [optionSem, listSem]
+      rw [ih false, ih true]
 
 end Nondet
 
