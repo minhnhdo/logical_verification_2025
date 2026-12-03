@@ -29,7 +29,14 @@ Hints:
 theorem Fraction.ext (a b : Fraction) (hnum : Fraction.num a = Fraction.num b)
       (hdenom : Fraction.denom a = Fraction.denom b) :
     a = b :=
-  sorry
+  by
+    cases a with
+    | mk =>
+      cases b with
+      | mk =>
+        simp at *
+        rw [hnum, hdenom]
+        apply And.intro <;> rfl
 
 /- 1.2. Extending the `Fraction.Mul` instance from the lecture, declare
 `Fraction` as an instance of `Semigroup`.
@@ -44,7 +51,9 @@ Hint: Use the theorem `Fraction.ext` above, and possibly `Fraction.mul_num` and
 instance Fraction.Semigroup : Semigroup Fraction :=
   { Fraction.Mul with
     mul_assoc :=
-      sorry
+      by
+        intros
+        apply Fraction.ext <;> apply mul_assoc
   }
 
 /- 1.3. Extending the `Rat.Mul` instance from the lecture, declare `Rat` as an
@@ -53,7 +62,17 @@ instance of `Semigroup`. -/
 instance Rat.Semigroup : Semigroup Rat :=
   { Rat.Mul with
     mul_assoc :=
-      sorry
+      by
+        intro a b c
+        induction a using Quotient.inductionOn with
+        | h f₁ =>
+          induction b using Quotient.inductionOn with
+          | h f₂ =>
+            induction c using Quotient.inductionOn with
+            | h f₃ =>
+              apply Quotient.sound
+              have h := Fraction.Semigroup.mul_assoc f₁ f₂ f₃
+              aesop
   }
 
 end LoVe
