@@ -354,17 +354,17 @@ theorem Finset_order_example :
 executable expression). -/
 
 def List.elems : Tree ℕ → List ℕ
-  | Tree.nil        => []
-  | Tree.node a l r => a :: List.elems l ++ List.elems r
+  | .nil        => []
+  | .node a l r => a :: List.elems l ++ List.elems r
 
 def Multiset.elems : Tree ℕ → Multiset ℕ
-  | Tree.nil        => ∅
-  | Tree.node a l r =>
+  | .nil        => ∅
+  | .node a l r =>
     {a} ∪ Multiset.elems l ∪ Multiset.elems r
 
 def Finset.elems : Tree ℕ → Finset ℕ
-  | Tree.nil        => ∅
-  | Tree.node a l r => {a} ∪ Finset.elems l ∪ Finset.elems r
+  | .nil        => ∅
+  | .node a l r => {a} ∪ Finset.elems l ∪ Finset.elems r
 
 #eval List.sum [2, 3, 4]
 #eval Multiset.sum ({2, 3, 4} : Multiset ℕ)
@@ -421,10 +421,10 @@ instance List.length.Preorder {α : Type} : Preorder (List α) :=
       by
         intro xs ys zs
         exact Nat.le_trans
-    lt_iff_le_not_le :=
+    lt_iff_le_not_ge :=
       by
         intro a b
-        exact Nat.lt_iff_le_not_le }
+        exact Nat.lt_iff_le_and_not_ge }
 
 /- This instance introduces the infix syntax `≤` and the relations `≥`, `<`,
 and `>`: -/
