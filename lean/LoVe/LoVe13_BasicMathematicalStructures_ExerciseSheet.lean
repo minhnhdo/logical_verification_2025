@@ -25,9 +25,9 @@ Recall the inductive type `Tree` we introduced in lecture 5: -/
 tree to each leaf of the first tree. -/
 
 def Tree.graft {α : Type} : Tree α → Tree α → Tree α
-  | Tree.nil,        u => u
-  | Tree.node a l r, u =>
-    Tree.node a (Tree.graft l u) (Tree.graft r u)
+  | .nil,        u => u
+  | .node a l r, u =>
+    .node a (Tree.graft l u) (Tree.graft r u)
 
 #reduce Tree.graft (Tree.node 1 Tree.nil Tree.nil)
   (Tree.node 2 Tree.nil Tree.nil)
@@ -36,11 +36,21 @@ def Tree.graft {α : Type} : Tree α → Tree α → Tree α
 
 theorem Tree.graft_assoc {α : Type} (t u v : Tree α) :
     Tree.graft (Tree.graft t u) v = Tree.graft t (Tree.graft u v) :=
-  sorry
+  by
+    induction t with
+    | nil => simp [graft]
+    | node =>
+      simp [graft]
+      apply And.intro <;> assumption
 
 theorem Tree.graft_nil {α : Type} (t : Tree α) :
     Tree.graft t Tree.nil = t :=
-  sorry
+  by
+    induction t with
+    | nil => simp [graft]
+    | node =>
+      simp [graft]
+      apply And.intro <;> assumption
 
 /- 1.2. Declare `Tree` an instance of `AddMonoid` using `graft` as the
 addition operator. -/
@@ -49,13 +59,13 @@ addition operator. -/
 
 instance Tree.AddMonoid {α : Type} : AddMonoid (Tree α) :=
   { add       := Tree.graft
-    add_assoc :=
-      sorry
+    add_assoc := Tree.graft_assoc
     zero      := Tree.nil
-    add_zero  :=
-      sorry
+    add_zero  := Tree.graft_nil
     zero_add  :=
-      sorry
+      by
+        intro
+        simp [HAdd.hAdd, graft]
     nsmul     := @nsmulRec (Tree α) (Zero.mk Tree.nil) (Add.mk Tree.graft)
   }
 
@@ -71,7 +81,10 @@ with `graft` as addition does not constitute an `AddGroup`. -/
 
 theorem Tree.add_left_neg_counterexample :
     ∃x : Tree ℕ, ∀y : Tree ℕ, Tree.graft y x ≠ Tree.nil :=
-  sorry
+  by
+    apply Exists.intro (Tree.node 0 Tree.nil Tree.nil)
+    intro y h
+    cases y <;> simp [graft] at h
 
 
 /- ## Question 2: Multisets and Finsets
@@ -86,7 +99,12 @@ tree. -/
 
 theorem Finset.elems_mirror (t : Tree ℕ) :
     Finset.elems (mirror t) = Finset.elems t :=
-  sorry
+  by
+    induction t with
+    | nil => simp [mirror]
+    | node _ _ _ ih_left ih_right =>
+      simp [mirror, elems]
+      rw [ih_left, ih_right, Finset.union_comm (elems right)]
 
 /- 2.2. Show that this does not hold for the list of nodes by providing a
 tree `t` for which `List.elems t ≠ List.elems (mirror t)`.
@@ -94,7 +112,9 @@ tree `t` for which `List.elems t ≠ List.elems (mirror t)`.
 If you define a suitable counterexample, the proof below will succeed. -/
 
 def rottenTree : Tree ℕ :=
-  sorry
+  Tree.node 0
+    (Tree.node 1 (Tree.node 2 Tree.nil Tree.nil) (Tree.node 3 Tree.nil Tree.nil))
+    Tree.nil
 
 #eval List.elems rottenTree
 #eval List.elems (mirror rottenTree)
@@ -103,6 +123,6 @@ theorem List.elems_mirror_counterexample :
     ∃t : Tree ℕ, List.elems t ≠ List.elems (mirror t) :=
   by
     apply Exists.intro rottenTree
-    simp [List.elems]
+    simp [rottenTree, mirror, List.elems]
 
 end LoVe
