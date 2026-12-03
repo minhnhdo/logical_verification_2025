@@ -27,8 +27,8 @@ function is longer than the other, the tail of the longer list is ignored. -/
 def List.add : List ℤ → List ℤ → List ℤ
   | [],      []      => []
   | x :: xs, y :: ys => (x + y) :: List.add xs ys
-  | [],      y :: ys => []
-  | x :: xs, []      => []
+  | [],      _ :: _  => []
+  | _ :: _,  []      => []
 
 /- 1.1. Show that if the lists have the same length, the resulting list also
 has that length. -/
@@ -37,29 +37,49 @@ theorem List.length_add :
     ∀xs ys, List.length xs = List.length ys →
       List.length (List.add xs ys) = List.length xs
   | [], [] =>
-    sorry
+    by simp [List.add]
   | x :: xs, y :: ys =>
-    sorry
+    by
+      simp [List.add]
+      intro
+      apply List.length_add
+      assumption
   | [], y :: ys =>
-    sorry
+    by simp [List.add]
   | x :: xs, [] =>
-    sorry
+    by simp [List.add]
 
 /- 1.2. Define componentwise addition on vectors using `List.add` and
 `List.length_add`. -/
 
-def Vector.add {n : ℕ} : Vector ℤ n → Vector ℤ n → Vector ℤ n :=
-  sorry
+def Vector.add {n : ℕ} : Vector ℤ n → Vector ℤ n → Vector ℤ n
+  | .mk v₁ h₁, .mk v₂ h₂ =>
+    Subtype.mk (List.add v₁ v₂) $
+      by
+        rw [← h₁]
+        rw [← h₁] at h₂
+        apply List.length_add
+        exact symm h₂
 
 /- 1.3. Show that `List.add` and `Vector.add` are commutative. -/
 
 theorem List.add.comm :
-    ∀xs ys, List.add xs ys = List.add ys xs :=
-  sorry
+    ∀xs ys, List.add xs ys = List.add ys xs
+  | [],      []      => by simp [List.add]
+  | [],      _ :: _  => by simp [List.add]
+  | _ :: _,  []      => by simp [List.add]
+  | x :: xs, y :: ys => by
+    simp [List.add]
+    apply And.intro
+    { rw [add_comm] }
+    { apply List.add.comm }
 
 theorem Vector.add.comm {n : ℕ} (u v : Vector ℤ n) :
     Vector.add u v = Vector.add v u :=
-  sorry
+  by
+    apply Subtype.ext
+    simp [Vector.add]
+    apply List.add.comm
 
 
 /- ## Question 2: Integers as Quotients
@@ -75,16 +95,30 @@ Lean's predefined type `Int` (= `ℤ`): -/
 an integer, then `(n, p)` represents its negation. -/
 
 def Int.neg : Int → Int :=
-  sorry
+  Quotient.lift (fun (p, n) => ⟦(n, p)⟧) $
+    by
+      intros
+      apply Quotient.sound
+      rw [Int.Setoid_Iff] at *
+      simp
+      rw [add_comm, add_comm b.2]
+      symm
+      assumption
 
 /- 2.2. Prove the following theorems about negation. -/
 
 theorem Int.neg_eq (p n : ℕ) :
     Int.neg ⟦(p, n)⟧ = ⟦(n, p)⟧ :=
-  sorry
+  by
+    simp [Int.neg]
+    apply Quotient.sound
+    simp
 
 theorem int.neg_neg (a : Int) :
     Int.neg (Int.neg a) = a :=
-  sorry
+  by
+    induction a using Quotient.inductionOn
+    apply Quotient.sound
+    simp
 
 end LoVe
